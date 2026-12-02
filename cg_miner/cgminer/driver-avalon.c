@@ -1057,7 +1057,6 @@ static void avalon_sswork_update(struct cgpu_info *avalon)
 {
 	struct avalon_info *info = avalon->device_data;
 	struct pool *pool;
-	int coinbase_len_posthash, coinbase_len_prehash;
 
 	cgtime(&info->last_stratum);
 	/* Step 1: MM protocol check */
@@ -1068,14 +1067,12 @@ static void avalon_sswork_update(struct cgpu_info *avalon)
 		return;
 	}
 
-	coinbase_len_prehash = pool->nonce2_offset - (pool->nonce2_offset % SHA256_BLOCK_SIZE);
-	coinbase_len_posthash = pool->coinbase_len - coinbase_len_prehash;
-
-	if (coinbase_len_posthash + SHA256_BLOCK_SIZE > AVALON_P_COINBASE_SIZE) 
+	/* update_pool_work() copies the whole coinbase into mm_work.coinbase */
+	if (pool->coinbase_len > AVALON_P_COINBASE_SIZE) 
 	{
-		applog(LOG_ERR, "%s-%d: MM pool modified coinbase length(%d) is more than %d",
+		applog(LOG_ERR, "%s-%d: MM pool coinbase length(%d) is more than %d",
 		       avalon->drv->name, avalon->device_id,
-		       coinbase_len_posthash + SHA256_BLOCK_SIZE, AVALON_P_COINBASE_SIZE);
+		       (int)pool->coinbase_len, AVALON_P_COINBASE_SIZE);
 		return;
 	}
 	if (pool->merkles > AVALON_P_MERKLES_COUNT) 
